@@ -40,6 +40,53 @@
     return ok;
   };
 
+  // Ambient Golden Bokeh Dust Canvas (ultra-lightweight 60fps luxury motion)
+  const dustCanvas = document.getElementById('gold-dust');
+  if (dustCanvas && dustCanvas.getContext) {
+    const ctx = dustCanvas.getContext('2d');
+    let w = 0;
+    let h = 0;
+    const resize = () => {
+      w = dustCanvas.width = window.innerWidth;
+      h = dustCanvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    const count = window.innerWidth < 600 ? 18 : 28;
+    const motes = Array.from({ length: count }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 0.9 + Math.random() * 2.1,
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: -0.15 - Math.random() * 0.32,
+      a: 0.15 + Math.random() * 0.45,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    const tick = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const m of motes) {
+        m.x += m.vx;
+        m.y += m.vy;
+        m.phase += 0.015;
+        if (m.y < -10) {
+          m.y = h + 10;
+          m.x = Math.random() * w;
+        }
+        if (m.x < -10) m.x = w + 10;
+        if (m.x > w + 10) m.x = -10;
+        const alpha = m.a * (0.6 + 0.4 * Math.sin(m.phase));
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(235, 206, 152, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
   // Spotlight hover effect for glass cards
   document.querySelectorAll('[data-spotlight]').forEach((card) => {
     card.addEventListener('pointermove', (e) => {
@@ -49,8 +96,13 @@
     });
   });
 
-  // Scroll reveal animations
+  // Juicy Staggered Scroll Reveals — triggers only when element enters the visible sweet spot!
   const revealEls = document.querySelectorAll('[data-reveal]');
+  revealEls.forEach((el) => {
+    const delay = el.getAttribute('data-delay');
+    if (delay) el.style.transitionDelay = `${delay}ms`;
+  });
+
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(
       (entries) => {
@@ -61,22 +113,34 @@
           }
         });
       },
-      { threshold: 0.12 }
+      { threshold: 0.14, rootMargin: '0px 0px -12% 0px' }
     );
     revealEls.forEach((el) => io.observe(el));
   } else {
     revealEls.forEach((el) => el.classList.add('in'));
   }
 
-  // Floating mobile dock appears smoothly after scrolling past hero
+  // Scroll Progress Bar + Subtle Portrait Parallax + Floating Mobile Dock
   const dock = document.getElementById('floating-dock');
-  if (dock) {
-    const onScroll = () => {
-      dock.classList.toggle('visible', window.scrollY > 360);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  }
+  const progressBar = document.getElementById('scroll-progress');
+  const portraitMonolith = document.querySelector('.portrait-monolith');
+
+  const onScroll = () => {
+    const y = window.scrollY || 0;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (progressBar) {
+      progressBar.style.width = `${Math.min(100, (y / maxScroll) * 100)}%`;
+    }
+    if (dock) {
+      dock.classList.toggle('visible', y > 420);
+    }
+    if (portraitMonolith && y < 700) {
+      const shift = Math.min(26, y * 0.06);
+      portraitMonolith.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
+    }
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 
   // Dynamic footer year
   const yEl = document.getElementById('year-now');

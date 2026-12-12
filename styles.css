@@ -77,6 +77,28 @@ button {
   display: none !important;
 }
 
+/* Top Gold Scroll Progress Line */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  width: 0%;
+  z-index: 80;
+  background: var(--gold-grad);
+  box-shadow: 0 0 12px rgba(223, 192, 136, 0.8);
+  transition: width 0.08s linear;
+  pointer-events: none;
+}
+
+.gold-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.65;
+}
+
 /* =========================================================
    AMBIENT ARCHITECTURAL BACKDROP
    ========================================================= */
@@ -164,48 +186,57 @@ button {
 
 .top-nav {
   position: sticky;
-  top: 14px;
+  top: 10px;
   z-index: 40;
-  margin-top: 14px;
-  padding: 10px 14px 10px 18px;
+  margin-top: 10px;
+  padding: 8px 10px 8px 12px;
   border-radius: 999px;
-  background: rgba(13, 15, 22, 0.74);
+  background: rgba(13, 15, 22, 0.8);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  gap: 8px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .monogram {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .monogram-badge {
   width: 34px;
   height: 34px;
+  min-width: 34px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: var(--gold-grad);
   color: #0b0c10;
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   letter-spacing: 0.02em;
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 16px rgba(216, 181, 119, 0.35);
+  box-shadow: 0 4px 16px rgba(216, 181, 119, 0.4);
 }
 
 .monogram-text {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav-links {
@@ -228,18 +259,34 @@ button {
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nav-share-pill {
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  flex-shrink: 0;
+}
+
+.nav-share-txt {
+  display: none;
 }
 
 .btn-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 9px 15px;
+  gap: 6px;
+  padding: 8px 14px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease;
 }
 
@@ -251,6 +298,27 @@ button {
   background: var(--gold-grad);
   color: #0b0c10;
   box-shadow: 0 10px 28px -8px rgba(223, 192, 136, 0.55);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-gold::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 45%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: rotate(24deg);
+  animation: btnSheen 4.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes btnSheen {
+  0%, 62% { left: -60%; opacity: 0; }
+  70% { opacity: 1; }
+  100% { left: 135%; opacity: 0; }
 }
 
 .btn-gold:hover {
@@ -275,9 +343,9 @@ button {
 .hero {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 32px;
+  gap: 22px;
   align-items: center;
-  padding: 36px 0 36px;
+  padding: 18px 0 32px;
 }
 
 .hero-copy {
@@ -323,14 +391,21 @@ button {
 .hero-name {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(44px, 11vw, 72px);
+  font-size: clamp(44px, 11.5vw, 74px);
   font-weight: 600;
   line-height: 0.96;
   letter-spacing: -0.015em;
-  background: linear-gradient(180deg, #ffffff 10%, #e7d4b1 100%);
+  background: linear-gradient(110deg, #ffffff 15%, #f3dfb6 45%, #c9a05d 60%, #ffffff 85%);
+  background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  animation: textShimmer 7s ease-in-out infinite;
+}
+
+@keyframes textShimmer {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
 }
 
 .hero-role {
@@ -1042,22 +1117,66 @@ button {
   white-space: nowrap;
 }
 
-/* Scroll Reveal */
+.glass-card::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -90%;
+  width: 55%;
+  height: 160%;
+  background: linear-gradient(105deg, transparent 20%, rgba(243, 223, 182, 0.22) 50%, transparent 80%);
+  transform: skewX(-18deg);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.glass-card.in::after {
+  animation: cardGlint 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+}
+
+@keyframes cardGlint {
+  0% { left: -90%; opacity: 0; }
+  20% { opacity: 1; }
+  100% { left: 150%; opacity: 0; }
+}
+
+/* Scroll Reveal — juicy, clearly visible cinematic entrance */
 [data-reveal] {
   opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 44px, 0) scale(0.95);
+  filter: blur(5px);
+  transition:
+    opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity, filter;
 }
 
 [data-reveal].in {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
 }
 
 /* =========================================================
    DESKTOP RESPONSIVE ENHANCEMENTS
    ========================================================= */
 @media (min-width: 760px) {
+  .top-nav {
+    padding: 10px 14px 10px 18px;
+    gap: 12px;
+  }
+
+  .nav-share-pill {
+    width: auto;
+    height: auto;
+    padding: 9px 15px !important;
+  }
+
+  .nav-share-txt {
+    display: inline;
+  }
+
   .nav-links {
     display: flex;
   }
