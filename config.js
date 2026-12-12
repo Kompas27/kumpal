@@ -12,8 +12,6 @@ window.SITE_CONFIG = {
   instagram: 'https://www.instagram.com/kumpal_realty',
   instagramHandle: '@kumpal_realty',
 
-  // Вставьте сюда URL развёрнутого Google Apps Script (см. google-apps-script.gs),
-  // чтобы отзывы с сайта падали в вашу Google Таблицу на премодерацию
-  // и публиковались автоматически только после вашей отметки "Да".
-  reviewsApiUrl: '',
+  // URL развёрнутого Google Apps Script для премодерации отзывов через Google Таблицу
+  reviewsApiUrl: 'https://script.google.com/macros/s/AKfycbzN_6e4JmUAn-HayTWWD5XruaQjBgVBLBXm-mmjeaUFoz8eTAFGtucDpocaOKBMlvbt/exec',
 };
