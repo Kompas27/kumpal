@@ -72,8 +72,9 @@ function doPost(e) {
 }
 
 function formatDateCell(val) {
-  if (val instanceof Date) {
+  if (!val) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' || val instanceof Date) {
     return Utilities.formatDate(val, 'Europe/Moscow', 'dd.MM.yyyy');
   }
-  return String(val || '').trim();
+  return String(val).trim();
 }

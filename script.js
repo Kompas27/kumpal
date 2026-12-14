@@ -268,6 +268,25 @@
     });
   });
 
+  const formatReviewDate = (raw) => {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    // Уже в формате ДД.ММ.ГГГГ
+    if (/^\d{2}\.\d{2}\.\d{4}$/.test(s)) return s;
+    // Формат ГГГГ-ММ-ДД
+    const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
+    // Строка вида "Mon Nov 16 2026 00:00:00 GMT+0300 (Москва, стандартное время)"
+    const parsed = new Date(s.replace(/\s*\([^)]*\)\s*$/, ''));
+    if (!isNaN(parsed.getTime())) {
+      const dd = String(parsed.getDate()).padStart(2, '0');
+      const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+      const yyyy = parsed.getFullYear();
+      return `${dd}.${mm}.${yyyy}`;
+    }
+    return s.split(' ')[0];
+  };
+
   const renderReviews = (list) => {
     if (!reviewsContainer) return;
     if (!list || !list.length) {
@@ -291,6 +310,7 @@
           .map((r) => {
             const starsCount = Math.max(1, Math.min(5, Number(r.rating) || 5));
             const stars = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+            const cleanDate = formatReviewDate(r.date);
             return `
               <article class="glass-card review-card" data-spotlight>
                 <div class="review-top">
@@ -300,7 +320,7 @@
                 <p class="review-text">${esc(r.text)}</p>
                 <div class="review-foot">
                   <span class="review-author">${esc(r.author)}</span>
-                  ${r.date ? `<span class="review-date tabular">${esc(r.date)}</span>` : ''}
+                  ${cleanDate ? `<span class="review-date tabular">${esc(cleanDate)}</span>` : ''}
                 </div>
               </article>
             `;
