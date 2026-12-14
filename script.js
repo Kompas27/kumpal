@@ -268,28 +268,116 @@
     });
   });
 
+  const parseReviewTimestamp = (raw) => {
+    const s = String(raw || '').trim();
+    if (!s) return 0;
+    const ruMatch = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    if (ruMatch) {
+      return new Date(Number(ruMatch[3]), Number(ruMatch[2]) - 1, Number(ruMatch[1])).getTime();
+    }
+    const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) {
+      return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3])).getTime();
+    }
+    const parsed = new Date(s.replace(/\s*\([^)]*\)\s*$/, ''));
+    return isNaN(parsed.getTime()) ? 0 : parsed.getTime();
+  };
+
   const formatReviewDate = (raw) => {
     const s = String(raw || '').trim();
     if (!s) return '';
-    // Уже в формате ДД.ММ.ГГГГ
     if (/^\d{2}\.\d{2}\.\d{4}$/.test(s)) return s;
-    // Формат ГГГГ-ММ-ДД
-    const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (isoMatch) return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
-    // Строка вида "Mon Nov 16 2026 00:00:00 GMT+0300 (Москва, стандартное время)"
-    const parsed = new Date(s.replace(/\s*\([^)]*\)\s*$/, ''));
-    if (!isNaN(parsed.getTime())) {
-      const dd = String(parsed.getDate()).padStart(2, '0');
-      const mm = String(parsed.getMonth() + 1).padStart(2, '0');
-      const yyyy = parsed.getFullYear();
+    const ts = parseReviewTimestamp(s);
+    if (ts > 0) {
+      const d = new Date(ts);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
       return `${dd}.${mm}.${yyyy}`;
     }
     return s.split(' ')[0];
   };
 
-  const renderReviews = (list) => {
+  const pluralReviews = (n) => {
+    const abs = Math.abs(n) % 100;
+    const last = abs % 10;
+    if (abs > 10 && abs < 20) return `${n} отзывов`;
+    if (last === 1) return `${n} отзыв`;
+    if (last >= 2 && last <= 4) return `${n} отзыва`;
+    return `${n} отзывов`;
+  };
+
+  const readerModal = document.getElementById('reviews-reader-modal');
+  const readerTitle = document.getElementById('reader-modal-title');
+  const readerBody = document.getElementById('reader-modal-body');
+
+  const openReader = (title, html) => {
+    if (!readerModal || !readerBody) return;
+    if (readerTitle) readerTitle.textContent = title;
+    readerBody.innerHTML = html;
+    readerModal.classList.remove('hidden');
+    readerModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  };
+
+  const closeReader = () => {
+    if (!readerModal) return;
+    readerModal.classList.add('hidden');
+    readerModal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  };
+
+  const btnCloseReader = document.getElementById('btn-close-reader');
+  if (btnCloseReader) btnCloseReader.addEventListener('click', closeReader);
+  if (readerModal) {
+    readerModal.addEventListener('click', (e) => {
+      if (e.target === readerModal) closeReader();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeReader();
+  });
+
+  let allReviews = [];
+  let activeReviewFilter = 'all'; // all | Покупка | Продажа
+
+  const buildReviewCardInner = (r, clamped = true) => {
+    const starsCount = Math.max(1, Math.min(5, Number(r.rating) || 5));
+    const stars = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+    const cleanDate = formatReviewDate(r.date);
+    const isLong = clamped && String(r.text || '').length > 175;
+
+    return `
+      <div class="review-top">
+        <span class="review-stars" aria-label="Оценка ${starsCount} из 5">${stars}</span>
+        ${r.deal ? `<span class="review-tag">${esc(r.deal)}</span>` : ''}
+      </div>
+      <div class="review-text-wrap">
+        <p class="review-text ${clamped ? 'clamped' : ''}">${esc(r.text)}</p>
+        ${isLong ? `<button type="button" class="review-more-btn" data-read-full="${r._idx}">Читать полностью</button>` : ''}
+      </div>
+      <div class="review-foot">
+        <span class="review-author">${esc(r.author)}</span>
+        ${cleanDate ? `<span class="review-date tabular">${esc(cleanDate)}</span>` : ''}
+      </div>
+    `;
+  };
+
+  const renderReviews = (listInput) => {
     if (!reviewsContainer) return;
-    if (!list || !list.length) {
+
+    if (Array.isArray(listInput)) {
+      // Строго по хронологии — самые свежие отзывы первыми
+      allReviews = listInput
+        .map((item, idx) => ({ ...item, _ts: parseReviewTimestamp(item.date), _orig: idx }))
+        .sort((a, b) => {
+          if (b._ts !== a._ts) return b._ts - a._ts;
+          return a._orig - b._orig;
+        })
+        .map((item, idx) => ({ ...item, _idx: idx }));
+    }
+
+    if (!allReviews.length) {
       reviewsContainer.innerHTML = `
         <div class="glass-card reviews-empty">
           <div class="reviews-empty-title">Будьте первым, кто оставит отзыв</div>
@@ -304,30 +392,144 @@
       return;
     }
 
+    const avgRating = (
+      allReviews.reduce((sum, r) => sum + Math.max(1, Math.min(5, Number(r.rating) || 5)), 0) / allReviews.length
+    ).toFixed(1);
+
+    const filtered = allReviews.filter((r) => {
+      if (activeReviewFilter === 'all') return true;
+      return String(r.deal || '').trim().toLowerCase() === activeReviewFilter.toLowerCase();
+    });
+
+    const maxDots = Math.min(filtered.length, 10);
+
     reviewsContainer.innerHTML = `
-      <div class="reviews-grid">
-        ${list
-          .map((r) => {
-            const starsCount = Math.max(1, Math.min(5, Number(r.rating) || 5));
-            const stars = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
-            const cleanDate = formatReviewDate(r.date);
-            return `
-              <article class="glass-card review-card" data-spotlight>
-                <div class="review-top">
-                  <span class="review-stars" aria-label="Оценка ${starsCount} из 5">${stars}</span>
-                  ${r.deal ? `<span class="review-tag">${esc(r.deal)}</span>` : ''}
-                </div>
-                <p class="review-text">${esc(r.text)}</p>
-                <div class="review-foot">
-                  <span class="review-author">${esc(r.author)}</span>
-                  ${cleanDate ? `<span class="review-date tabular">${esc(cleanDate)}</span>` : ''}
-                </div>
-              </article>
-            `;
-          })
-          .join('')}
+      <div class="reviews-toolbar">
+        <div class="trust-pill tabular">
+          <span class="trust-star">★</span>
+          <span>${avgRating}</span>
+          <span class="trust-count">· ${pluralReviews(allReviews.length)}</span>
+        </div>
+        <div class="reviews-filters" role="tablist" aria-label="Фильтр отзывов">
+          <button type="button" class="rv-filter-btn ${activeReviewFilter === 'all' ? 'active' : ''}" data-rv-filter="all">Все</button>
+          <button type="button" class="rv-filter-btn ${activeReviewFilter === 'Покупка' ? 'active' : ''}" data-rv-filter="Покупка">Покупка</button>
+          <button type="button" class="rv-filter-btn ${activeReviewFilter === 'Продажа' ? 'active' : ''}" data-rv-filter="Продажа">Продажа</button>
+        </div>
       </div>
+
+      ${
+        filtered.length
+          ? `
+            <div class="reviews-carousel-wrap">
+              <div class="reviews-track" id="reviews-track">
+                ${filtered
+                  .map(
+                    (r) => `
+                    <div class="review-slide">
+                      <article class="glass-card review-card" data-spotlight>
+                        ${buildReviewCardInner(r, true)}
+                      </article>
+                    </div>
+                  `
+                  )
+                  .join('')}
+              </div>
+
+              <div class="carousel-controls">
+                <div class="carousel-dots" id="carousel-dots">
+                  ${Array.from({ length: maxDots }, (_, i) => `<button type="button" class="c-dot ${i === 0 ? 'active' : ''}" data-dot="${i}" aria-label="Отзыв ${i + 1}"></button>`).join('')}
+                </div>
+                <div class="carousel-right">
+                  <div class="carousel-arrows">
+                    <button type="button" class="c-arrow" id="rv-prev" aria-label="Предыдущий отзыв">←</button>
+                    <button type="button" class="c-arrow" id="rv-next" aria-label="Следующий отзыв">→</button>
+                  </div>
+                  <button type="button" class="btn-list-all" id="btn-reviews-list">
+                    Смотреть списком (${filtered.length})
+                  </button>
+                </div>
+              </div>
+            </div>
+          `
+          : `<div class="glass-card reviews-empty" style="padding:26px 18px"><div class="text-muted">В категории «${esc(activeReviewFilter)}» пока нет отзывов</div></div>`
+      }
     `;
+
+    // Bind filter buttons
+    reviewsContainer.querySelectorAll('[data-rv-filter]').forEach((b) => {
+      b.addEventListener('click', () => {
+        activeReviewFilter = b.dataset.rvFilter;
+        renderReviews();
+      });
+    });
+
+    // Bind spotlight on newly rendered cards
+    reviewsContainer.querySelectorAll('[data-spotlight]').forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    // Bind "Читать полностью"
+    reviewsContainer.querySelectorAll('[data-read-full]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = allReviews.find((x) => x._idx === Number(btn.dataset.readFull));
+        if (!item) return;
+        openReader(
+          item.author || 'Отзыв клиента',
+          `<article class="glass-card review-card review-card-full">${buildReviewCardInner(item, false)}</article>`
+        );
+      });
+    });
+
+    // Bind "Смотреть списком" drawer
+    const listBtn = document.getElementById('btn-reviews-list');
+    if (listBtn) {
+      listBtn.addEventListener('click', () => {
+        const drawerHtml = `
+          <div class="reviews-drawer-list">
+            ${filtered
+              .map((r) => `<article class="glass-card review-card review-card-full">${buildReviewCardInner(r, false)}</article>`)
+              .join('')}
+          </div>
+        `;
+        openReader(`Все отзывы (${filtered.length})`, drawerHtml);
+      });
+    }
+
+    // Bind carousel arrows, dots & scroll sync
+    const track = document.getElementById('reviews-track');
+    const dots = Array.from(reviewsContainer.querySelectorAll('[data-dot]'));
+    if (track) {
+      const getStep = () => {
+        const slide = track.querySelector('.review-slide');
+        return slide ? slide.getBoundingClientRect().width + 14 : 300;
+      };
+
+      const updateActiveDot = () => {
+        if (!dots.length) return;
+        const step = getStep();
+        const rawIdx = Math.round(track.scrollLeft / step);
+        const mapped = Math.min(dots.length - 1, Math.max(0, Math.round((rawIdx / Math.max(1, filtered.length - 1)) * (dots.length - 1))));
+        dots.forEach((d, i) => d.classList.toggle('active', i === (filtered.length <= dots.length ? Math.min(dots.length - 1, rawIdx) : mapped)));
+      };
+
+      track.addEventListener('scroll', updateActiveDot, { passive: true });
+
+      dots.forEach((d) => {
+        d.addEventListener('click', () => {
+          const i = Number(d.dataset.dot);
+          track.scrollTo({ left: i * getStep(), behavior: 'smooth' });
+        });
+      });
+
+      const prevBtn = document.getElementById('rv-prev');
+      const nextBtn = document.getElementById('rv-next');
+      if (prevBtn) prevBtn.addEventListener('click', () => track.scrollBy({ left: -getStep(), behavior: 'smooth' }));
+      if (nextBtn) nextBtn.addEventListener('click', () => track.scrollBy({ left: getStep(), behavior: 'smooth' }));
+    }
   };
 
   const loadReviews = async () => {

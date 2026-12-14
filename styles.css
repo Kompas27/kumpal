@@ -635,6 +635,7 @@ button {
    ========================================================= */
 .section {
   margin-bottom: 56px;
+  scroll-margin-top: 92px;
 }
 
 .section-kicker {
@@ -803,18 +804,101 @@ button {
   line-height: 1.6;
 }
 
-/* Reviews Section */
-.reviews-grid {
-  display: grid;
-  grid-template-columns: 1fr;
+/* Reviews Section — Trust Bar, Filters, Magnetic Swipe Carousel & List Drawer */
+.reviews-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.trust-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(223, 192, 136, 0.1);
+  border: 1px solid rgba(223, 192, 136, 0.28);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.trust-star {
+  color: var(--gold-bright);
+  font-size: 15px;
+}
+
+.trust-count {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.reviews-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border);
+}
+
+.rv-filter-btn {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.rv-filter-btn.active {
+  background: var(--gold-grad);
+  color: #0b0c10;
+  font-weight: 700;
+}
+
+.reviews-carousel-wrap {
+  position: relative;
+}
+
+.reviews-track {
+  display: flex;
   gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 20px 10px 0;
+  margin-right: -20px;
+  scrollbar-width: none;
+}
+
+.reviews-track::-webkit-scrollbar {
+  display: none;
+}
+
+.review-slide {
+  flex: 0 0 84%;
+  scroll-snap-align: start;
+  display: flex;
 }
 
 .review-card {
+  width: 100%;
+  min-height: 252px;
   padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.review-card-full {
+  min-height: auto;
 }
 
 .review-top {
@@ -840,18 +924,47 @@ button {
   font-weight: 600;
 }
 
+.review-text-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .review-text {
   font-size: 14.5px;
-  line-height: 1.65;
+  line-height: 1.6;
   color: var(--text);
   margin: 0;
+}
+
+.review-text.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.review-more-btn {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 0.01em;
+  padding: 2px 0;
+}
+
+.review-more-btn:hover {
+  text-decoration: underline;
 }
 
 .review-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 10px;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: auto;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   font-size: 13px;
 }
@@ -863,6 +976,91 @@ button {
 .review-date {
   color: var(--text-3);
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.carousel-controls {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.carousel-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.c-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(223, 192, 136, 0.24);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+}
+
+.c-dot.active {
+  width: 24px;
+  background: var(--gold-grad);
+}
+
+.carousel-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.carousel-arrows {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.c-arrow {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--gold-bright);
+  display: grid;
+  place-items: center;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.c-arrow:hover {
+  background: rgba(223, 192, 136, 0.14);
+  border-color: var(--border-strong);
+}
+
+.c-arrow:active {
+  transform: scale(0.92);
+}
+
+.btn-list-all {
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.btn-list-all:hover {
+  color: var(--gold-bright);
+  border-color: var(--border-strong);
+}
+
+.reviews-drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .reviews-empty {
@@ -1210,9 +1408,17 @@ button {
     gap: 14px;
   }
 
-  .reviews-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+  .reviews-track {
+    margin-right: 0;
+    padding: 4px 0 10px 0;
+  }
+
+  .review-slide {
+    flex: 0 0 46%;
+  }
+
+  .carousel-arrows {
+    display: flex;
   }
 
   .modal-backdrop {
