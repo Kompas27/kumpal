@@ -51,7 +51,7 @@ function doPost(e) {
     var deal = String(data.deal || '').trim().slice(0, 40);
     var text = String(data.text || '').trim().slice(0, 1000);
 
-    if (!author || !text) {
+    if (!author) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false })).setMimeType(
         ContentService.MimeType.JSON
       );

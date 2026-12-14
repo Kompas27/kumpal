@@ -958,6 +958,33 @@ button {
   text-decoration: underline;
 }
 
+.rating-only-wrap {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.rating-only-badge {
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: rgba(223, 192, 136, 0.06);
+  border: 1px dashed rgba(223, 192, 136, 0.24);
+}
+
+.rating-only-score {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--gold-bright);
+  line-height: 1;
+}
+
+.rating-only-caption {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
 .review-foot {
   display: flex;
   align-items: center;

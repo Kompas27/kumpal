@@ -345,16 +345,25 @@
     const starsCount = Math.max(1, Math.min(5, Number(r.rating) || 5));
     const stars = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
     const cleanDate = formatReviewDate(r.date);
-    const isLong = clamped && String(r.text || '').length > 175;
+    const rawText = String(r.text || '').trim();
+    const hasText = rawText.length > 0 && rawText !== '—' && rawText !== '-';
+    const isLong = clamped && hasText && rawText.length > 175;
 
     return `
       <div class="review-top">
         <span class="review-stars" aria-label="Оценка ${starsCount} из 5">${stars}</span>
         ${r.deal ? `<span class="review-tag">${esc(r.deal)}</span>` : ''}
       </div>
-      <div class="review-text-wrap">
-        <p class="review-text ${clamped ? 'clamped' : ''}">${esc(r.text)}</p>
-        ${isLong ? `<button type="button" class="review-more-btn" data-read-full="${r._idx}">Читать полностью</button>` : ''}
+      <div class="review-text-wrap ${hasText ? '' : 'rating-only-wrap'}">
+        ${
+          hasText
+            ? `<p class="review-text ${clamped ? 'clamped' : ''}">${esc(rawText)}</p>
+               ${isLong ? `<button type="button" class="review-more-btn" data-read-full="${r._idx}">Читать полностью</button>` : ''}`
+            : `<div class="rating-only-badge">
+                 <div class="rating-only-score tabular">${starsCount}.0 / 5</div>
+                 <div class="rating-only-caption">Оценка без комментария</div>
+               </div>`
+        }
       </div>
       <div class="review-foot">
         <span class="review-author">${esc(r.author)}</span>
@@ -566,13 +575,15 @@
     reviewForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(reviewForm);
+      const rawText = String(fd.get('text') || '').trim();
       const payload = {
         author: String(fd.get('author') || '').trim(),
         rating: Number(fd.get('rating') || 5),
         deal: String(fd.get('deal') || 'Покупка').trim(),
-        text: String(fd.get('text') || '').trim(),
+        // Маркер "—" совместим с уже развёрнутым Apps Script и красиво отображается на сайте как оценка без текста
+        text: rawText || '—',
       };
-      if (!payload.author || !payload.text) return;
+      if (!payload.author) return;
 
       const submitBtn = document.getElementById('btn-submit-review');
       const apiUrl = (cfg.reviewsApiUrl || '').trim();
